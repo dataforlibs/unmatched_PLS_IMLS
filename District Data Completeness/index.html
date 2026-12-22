@@ -1,0 +1,677 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>District Data Completeness</title>
+<meta name="description" content="Interactive map of library-circulation and reading-achievement data completeness across US school districts, FY2022-FY2024.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:          #f7f8f6;
+    --surface:     #ffffff;
+    --surface-2:   #f0f1ee;
+    --border:      rgba(11,11,11,0.10);
+    --text-1:      #191919;
+    --text-2:      #5c5f5a;
+    --text-3:      #8a8d87;
+    --accent:      #1f5c4a;
+    --accent-ink:  #ffffff;
+    --map-bg:      #e7ece6;
+    --map-land:    #ffffff;
+    --map-border:  #c9d0c5;
+    --cat-0:       #0aac23; /* lib_complete_seda_complete */
+    --cat-1:       #5cb36a; /* lib_complete_seda_partial */
+    --cat-2:       #a9d6ae; /* lib_complete_seda_missing */
+    --cat-3:       #fbb315; /* lib_incomplete_seda_complete */
+    --cat-4:       #fccb5b; /* lib_incomplete_seda_partial */
+    --cat-5:       #fee2a6; /* lib_incomplete_seda_missing */
+    --cat-6:       #dc3c3d; /* lib_missing_seda_complete */
+    --cat-7:       #e2696a; /* lib_missing_seda_partial */
+    --cat-8:       #f0b3b3; /* lib_missing_seda_missing */
+    --shadow: 0 1px 2px rgba(11,11,11,0.06), 0 8px 24px rgba(11,11,11,0.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --bg:          #0e100f;
+      --surface:     #161816;
+      --surface-2:   #1d201d;
+      --border:      rgba(255,255,255,0.10);
+      --text-1:      #eef0ec;
+      --text-2:      #a7aba3;
+      --text-3:      #767a73;
+      --accent:      #4fae8d;
+      --accent-ink:  #06120d;
+      --map-bg:      #0b0d0b;
+      --map-land:    #1b1d1a;
+      --map-border:  #33362f;
+      --cat-0:       #0aac23;
+      --cat-1:       #5fbf74;
+      --cat-2:       #9fd9ab;
+      --cat-3:       #fbb315;
+      --cat-4:       #fccb5b;
+      --cat-5:       #fee2a6;
+      --cat-6:       #dc3c3d;
+      --cat-7:       #e8797a;
+      --cat-8:       #f3b9ba;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:          #0e100f;
+    --surface:     #161816;
+    --surface-2:   #1d201d;
+    --border:      rgba(255,255,255,0.10);
+    --text-1:      #eef0ec;
+    --text-2:      #a7aba3;
+    --text-3:      #767a73;
+    --accent:      #4fae8d;
+    --accent-ink:  #06120d;
+    --map-bg:      #0b0d0b;
+    --map-land:    #1b1d1a;
+    --map-border:  #33362f;
+    --cat-0:       #0aac23;
+    --cat-1:       #5fbf74;
+    --cat-2:       #9fd9ab;
+    --cat-3:       #fbb315;
+    --cat-4:       #fccb5b;
+    --cat-5:       #fee2a6;
+    --cat-6:       #dc3c3d;
+    --cat-7:       #e8797a;
+    --cat-8:       #f3b9ba;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.45);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text-1);
+    font-family:"Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:14px; line-height:1.45;
+    display:flex; flex-direction:column; min-height:100%;
+  }
+  h1,h2,h3{font-family:"Source Serif 4", Georgia, serif; font-weight:600; margin:0; text-wrap:balance;}
+  .tabular{font-variant-numeric: tabular-nums;}
+
+  header{
+    padding:16px 20px 14px; border-bottom:1px solid var(--border);
+    display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    background:var(--surface);
+  }
+  header .title-block h1{font-size:21px; letter-spacing:-0.01em;}
+  header .title-block p{margin:4px 0 0; color:var(--text-2); font-size:12.5px; max-width:60ch;}
+  header .theme-toggle{
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text-2);
+    border-radius:7px; padding:6px 10px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+
+  .toolbar{
+    display:flex; align-items:center; gap:18px; padding:10px 20px; flex-wrap:wrap;
+    background:var(--surface); border-bottom:1px solid var(--border);
+  }
+  .yeartabs{display:flex; gap:2px; background:var(--surface-2); padding:3px; border-radius:9px; border:1px solid var(--border);}
+  .yeartabs button{
+    border:none; background:transparent; color:var(--text-2); font:inherit; font-weight:600;
+    font-size:12.5px; padding:6px 14px; border-radius:6px; cursor:pointer;
+  }
+  .yeartabs button.active{background:var(--accent); color:var(--accent-ink);}
+
+  .legend{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .legend-item{
+    display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none;
+    padding:5px 9px; border-radius:7px; border:1px solid transparent; font-size:12.5px;
+  }
+  .legend-item:hover{background:var(--surface-2);}
+  .legend-item.off{opacity:0.38;}
+  .swatch{width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 0 1px rgba(0,0,0,0.15) inset;}
+  .legend-item .cnt{color:var(--text-3); font-variant-numeric: tabular-nums;}
+
+  .search-wrap{position:relative; margin-left:auto;}
+  .search-wrap input{
+    width:230px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-1);
+    border-radius:7px; padding:7px 10px; font:inherit; font-size:12.5px;
+  }
+  .search-wrap input:focus{outline:2px solid var(--accent); outline-offset:1px;}
+  .search-results{
+    position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--surface);
+    border:1px solid var(--border); border-radius:9px; box-shadow:var(--shadow); max-height:280px;
+    overflow-y:auto; z-index:1200; display:none;
+  }
+  .search-results.open{display:block;}
+  .search-results button{
+    display:block; width:100%; text-align:left; background:none; border:none; color:var(--text-1);
+    font:inherit; font-size:12.5px; padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--border);
+  }
+  .search-results button:last-child{border-bottom:none;}
+  .search-results button:hover{background:var(--surface-2);}
+  .search-results button .r-state{color:var(--text-3); font-size:11px;}
+
+  main{flex:1; display:flex; min-height:0;}
+  #map{flex:1; background:var(--map-bg);}
+  .leaflet-container{background:var(--map-bg);}
+
+  aside{
+    width:320px; flex:none; border-left:1px solid var(--border); background:var(--surface);
+    display:flex; flex-direction:column; overflow-y:auto;
+  }
+  .panel{padding:16px 18px; border-bottom:1px solid var(--border);}
+  .panel h2{font-size:13px; text-transform:uppercase; letter-spacing:0.05em; font-family:"Libre Franklin",sans-serif; color:var(--text-2); font-weight:700;}
+  .panel .hint{color:var(--text-3); font-size:12px; margin-top:8px; line-height:1.5;}
+
+  .panel.callout{background:var(--surface-2);}
+  .callout-num{font-family:"Source Serif 4", serif; font-size:40px; font-weight:700; line-height:1; margin-top:10px; color:var(--accent);}
+  .callout-label{font-size:12px; color:var(--text-2); margin-top:6px; line-height:1.5;}
+
+  .detail-empty{color:var(--text-3); font-size:12.5px; margin-top:10px;}
+  .detail-name{font-size:16.5px; margin-top:10px;}
+  .detail-sub{color:var(--text-2); font-size:12px; margin-top:2px;}
+  .detail-tag{
+    display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:4px 9px;
+    border-radius:999px; font-size:11.5px; font-weight:700; letter-spacing:0.01em;
+  }
+  .detail-tag .dot{width:7px; height:7px; border-radius:50%;}
+  .detail-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin-top:12px;}
+  .detail-grid .k{color:var(--text-3); font-size:11px; text-transform:uppercase; letter-spacing:0.03em;}
+  .detail-grid .v{font-size:13.5px; font-weight:600; margin-top:1px;}
+  .detail-grid .v.na{color:var(--text-3); font-weight:400;}
+  .detail-years{margin-top:14px;}
+  .detail-years table{width:100%; border-collapse:collapse; font-size:11.5px;}
+  .detail-years th{text-align:right; color:var(--text-3); font-weight:600; padding:4px 0 4px 8px;}
+  .detail-years th:first-child,.detail-years td:first-child{text-align:left; padding-left:0;}
+  .detail-years td{text-align:right; padding:4px 0 4px 8px; border-top:1px solid var(--border);}
+  .detail-years tr.now td{font-weight:700; color:var(--text-1);}
+  .detail-years tr:not(.now) td{color:var(--text-2);}
+
+  table.stat{width:100%; border-collapse:collapse; font-size:12px; margin-top:10px;}
+  table.stat th{text-align:right; color:var(--text-3); font-weight:600; padding:3px 0; font-size:10.5px; text-transform:uppercase; letter-spacing:0.03em;}
+  table.stat th:first-child,table.stat td:first-child{text-align:left;}
+  table.stat td{text-align:right; padding:5px 0; border-top:1px solid var(--border);}
+  table.stat td:not(:first-child){padding-left:12px;}
+  table.stat td.name{display:flex; align-items:center; gap:7px;}
+  table.stat .sw{width:8px;height:8px;border-radius:50%;flex:none;}
+  table.stat tr.sum-row td{color:var(--text-2); font-style:italic; border-top:1px dashed var(--border);}
+
+  footer{padding:9px 20px; border-top:1px solid var(--border); color:var(--text-3); font-size:11px; background:var(--surface);}
+
+  .leaflet-popup-content-wrapper{
+    background:var(--surface); color:var(--text-1); border-radius:10px; box-shadow:var(--shadow);
+  }
+  .leaflet-popup-tip{background:var(--surface);}
+  .popup{font-family:inherit; font-size:12.5px; min-width:170px;}
+  .popup b{font-size:13.5px; font-family:"Source Serif 4", serif; display:block; margin-bottom:2px;}
+  .popup .pop-sub{color:var(--text-2); font-size:11px; margin-bottom:6px;}
+  .popup .pop-tag{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; margin-bottom:6px;}
+
+
+  .sens{margin-top:14px; padding-top:12px; border-top:1px solid var(--border);}
+  .sens-title{font-size:12.5px; font-weight:700; color:var(--text-1);}
+  .sens label.row{display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; font-size:12px; color:var(--text-2);}
+  .sens output{font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums;}
+  .sens .inactive{opacity:.45;}
+  .sens input[type=range]{width:100%; margin:4px 0 0; accent-color:var(--accent);}
+  .sens .ticks{display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-3);}
+  .sens svg{width:100%; height:auto; margin-top:10px; display:block;}
+  .sens .note{font-size:11.5px; color:var(--text-2); margin-top:8px; line-height:1.5;}
+  .sens .chk{display:flex; gap:6px; align-items:center; margin-top:10px; font-size:12px; color:var(--text-2); cursor:pointer;}
+  .sens button.reset{margin-top:10px; border:1px solid var(--border); background:var(--surface); color:var(--text-2); font:inherit; font-size:11.5px; padding:4px 9px; border-radius:6px; cursor:pointer;}
+  .callout-num small{font-size:13px; font-weight:600; color:var(--text-3); margin-left:6px;}
+
+  .panel-close{display:none;}
+  @media (max-width: 860px){
+    aside{position:fixed; right:0; top:0; bottom:0; width:88vw; max-width:360px; z-index:1500; box-shadow:var(--shadow); transform:translateX(100%); transition:transform .2s ease;}
+    aside.open{transform:translateX(0);}
+    .search-wrap{margin-left:0; order:10; width:100%;}
+    .search-wrap input{width:100%;}
+    .panel-close{
+      display:block; position:sticky; top:0; margin:-16px -18px 10px; padding:10px 18px;
+      background:var(--surface-2); border:none; border-bottom:1px solid var(--border); color:var(--text-2);
+      font:inherit; font-size:12.5px; font-weight:600; text-align:left; cursor:pointer; width:calc(100% + 36px);
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>District Data Completeness</h1>
+    <p>Every US school district, 2022&ndash;2024: where library circulation data and SEDA reading-achievement scores are both on record, and where one or both are missing.</p>
+  </div>
+  <button class="theme-toggle" id="themeToggle" type="button">Theme: System</button>
+</header>
+
+<div class="toolbar">
+  <div class="yeartabs" id="yearTabs" role="tablist" aria-label="Fiscal year"></div>
+  <div class="legend" id="legend" role="group" aria-label="Data completeness category filters"></div>
+  <div class="search-wrap">
+    <input id="searchInput" type="text" placeholder="Search district or state (e.g. Dale County, AL)&hellip;" autocomplete="off">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<main>
+  <div id="map" role="application" aria-label="Map of school districts colored by data completeness"></div>
+  <aside id="sidePanel">
+    <button class="panel-close" id="panelClose" type="button">&larr; Back to map</button>
+    <div class="panel">
+      <h2>Selected district</h2>
+      <div id="detailBody"><div class="detail-empty">Click any point on the map, or search above, to see a district&rsquo;s exact circulation and SEDA numbers for all three years.</div></div>
+    </div>
+    <div class="panel callout">
+      <h2>One rule, everywhere</h2>
+      <div class="callout-num"><span id="calloutNum">295</span><small id="calloutSub"></small></div>
+      <div class="callout-label">of all 10,887 districts are reached by <strong>zero geometric library overlap</strong>, persisted across FY2022, FY2023, <em>and</em> FY2024 at once &mdash; these are the &ldquo;library missing&rdquo; rows below</div>
+      <div class="sens" id="sens">
+        <div class="sens-title">How much does this depend on the size of the circles?</div>
+        <p class="hint" style="margin-top:4px">About 7% of library footprints (648 in FY2024) have no measured boundary and are drawn as a circle sized to local population density. Change their size and see how many districts stay unreached.</p>
+        <label class="row" id="scaleRow"><span>Radius multiplier (1.00&times; = paper)</span><output id="scaleOut">1.00&times;</output></label>
+        <input type="range" id="scaleSlider" min="0" max="4" step="0.05" value="1" aria-label="Circle radius multiplier">
+        <div class="ticks"><span>0&times; (no circles)</span><span>1&times;</span><span>2&times;</span><span>3&times;</span><span>4&times;</span></div>
+        <label class="row inactive" id="fixedRow"><span>Or: one fixed radius for every circle</span><output id="fixedOut">off</output></label>
+        <input type="range" id="fixedSlider" min="0" max="40" step="1" value="0" aria-label="Fixed circle radius in kilometres">
+        <div class="ticks"><span>off</span><span>10 km</span><span>20 km</span><span>30 km</span><span>40 km</span></div>
+        <svg id="sensChart" viewBox="0 0 280 120" role="img" aria-label="Unreached districts as a function of circle size"></svg>
+        <div class="note" id="sensNote"></div>
+        <label class="chk"><input type="checkbox" id="hlToggle" checked> Ring these districts on the map</label>
+        <button class="reset" id="sensReset" type="button">Reset to paper (1.00&times;)</button>
+      </div>
+
+      <p class="hint">The geometric test is the only thing on this page that is fixed across years: a district&rsquo;s library-missing status does not change when you switch year tabs. Every one of the 10,887 districts is covered: 10,799 matched directly to a newer (2024&ndash;25) Census boundary release by GEOID, and the remaining 88 &mdash; whose boundary identifiers changed since the 2018&ndash;19 file used elsewhere in this project &mdash; resolved by locating each one&rsquo;s centroid inside its corresponding polygon in the new file instead. Districts that clear this geometric test still split further, by year, into <strong>library complete</strong> (a real, reported children&rsquo;s-circulation figure exists) and <strong>library incomplete</strong> (the district is matched to a library&rsquo;s footprint, but no overlapping library reported a usable children&rsquo;s-circulation number, so none can be computed). SEDA splits the same way into <strong>complete</strong> (both grade 3 and grade 6 scores on record), <strong>partial</strong> (only one grade reported), and <strong>missing</strong> (neither). The three &ldquo;library missing&rdquo; rows in the table below always sum to 295 in every year tab; the &ldquo;library incomplete&rdquo; rows do not, since that split is year-specific.</p>
+    </div>
+    <div class="panel">
+      <h2>Summary &mdash; this year</h2>
+      <table class="stat" id="statTable"></table>
+      <p class="hint">Library-side data is graded in three tiers &mdash; complete (a real children&rsquo;s-circulation figure), incomplete (matched to a library, but no usable children&rsquo;s-circulation number), missing (the persistent zero-overlap rule above, fixed across years) &mdash; crossed with SEDA&rsquo;s own three tiers (complete, partial, missing). Only the &ldquo;library missing&rdquo; total is guaranteed fixed across year tabs (see the combined row); &ldquo;library incomplete&rdquo; reflects each year&rsquo;s own reporting and can shift.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>Source: PLS circulation data joined to SEDA reading-achievement scores by reconstructed library service-area footprint &middot; district centroids, FY2022&ndash;FY2024 &middot; one dot per school district (n = 10,887)</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var CATS = [
+    {key:'lib_complete_seda_complete',    label:'Library complete — SEDA complete',    var:'--cat-0'},
+    {key:'lib_complete_seda_partial',     label:'Library complete — SEDA partial',     var:'--cat-1'},
+    {key:'lib_complete_seda_missing',     label:'Library complete — SEDA missing',     var:'--cat-2'},
+    {key:'lib_incomplete_seda_complete',  label:'Library incomplete — SEDA complete',  var:'--cat-3'},
+    {key:'lib_incomplete_seda_partial',   label:'Library incomplete — SEDA partial',   var:'--cat-4'},
+    {key:'lib_incomplete_seda_missing',   label:'Library incomplete — SEDA missing',   var:'--cat-5'},
+    {key:'lib_missing_seda_complete',     label:'Library missing — SEDA complete',     var:'--cat-6'},
+    {key:'lib_missing_seda_partial',      label:'Library missing — SEDA partial',      var:'--cat-7'},
+    {key:'lib_missing_seda_missing',      label:'Library missing — SEDA missing',      var:'--cat-8'}
+  ];
+  var YEARS = ['2022','2023','2024'];
+  var activeYear = '2023';
+  var activeCats = {};
+  CATS.forEach(function(c){ activeCats[c.key] = true; });
+  var DATA = null;
+  var map, panes = {}, layers = {}; // layers[year][catKey] = L.layerGroup
+  var selectedMarker = null;
+  var statesLayer = null;
+  var root = document.documentElement;
+
+  function catColor(key){
+    return getComputedStyle(root).getPropertyValue(CATS.find(function(c){return c.key===key;}).var).trim();
+  }
+
+  // ---------- theme ----------
+  var themeBtn = document.getElementById('themeToggle');
+  var themeState = 'system';
+  function applyTheme(){
+    if(themeState==='system'){ root.removeAttribute('data-theme'); themeBtn.textContent='Theme: System'; }
+    else { root.setAttribute('data-theme', themeState); themeBtn.textContent = 'Theme: ' + (themeState==='dark'?'Dark':'Light'); }
+    refreshColors();
+  }
+  themeBtn.addEventListener('click', function(){
+    themeState = themeState==='system' ? 'dark' : (themeState==='dark' ? 'light' : 'system');
+    applyTheme();
+  });
+
+  // ---------- map ----------
+  map = L.map('map', {
+    center:[39.5,-98.3], zoom:4, minZoom:3, maxZoom:10,
+    preferCanvas:true, zoomControl:true, attributionControl:false
+  });
+  var canvasRenderer = L.canvas({padding:0.4});
+
+  fetch('dashboard_data.json').then(function(r){return r.json();}).then(function(json){
+    DATA = json;
+    fetch('us_states.geojson').then(function(r){return r.json();}).then(function(states){
+      addStates(states);
+      buildYearTabs();
+      buildLegend();
+      buildLayers();
+      setYear(activeYear);
+      buildSearchIndex();
+      initSens();
+    });
+  });
+
+  function addStates(geo){
+    statesLayer = L.geoJSON(geo, {
+      renderer: canvasRenderer,
+      style:function(){
+        return {color: getComputedStyle(root).getPropertyValue('--map-border').trim(), weight:1, fillColor: getComputedStyle(root).getPropertyValue('--map-land').trim(), fillOpacity:1};
+      }
+    }).addTo(map);
+  }
+
+  function buildYearTabs(){
+    var el = document.getElementById('yearTabs');
+    el.innerHTML = '';
+    YEARS.forEach(function(y){
+      var b = document.createElement('button');
+      b.textContent = 'FY ' + y;
+      b.setAttribute('role','tab');
+      if(y===activeYear) b.className='active';
+      b.addEventListener('click', function(){ setYear(y); });
+      el.appendChild(b);
+    });
+  }
+
+  function buildLegend(){
+    var el = document.getElementById('legend');
+    el.innerHTML = '';
+    CATS.forEach(function(c){
+      var item = document.createElement('div');
+      item.className = 'legend-item';
+      item.setAttribute('tabindex','0');
+      item.innerHTML = '<span class="swatch" style="background:'+catColor(c.key)+'"></span><span>'+c.label+'</span><span class="cnt" data-cat="'+c.key+'">&nbsp;</span>';
+      item.addEventListener('click', function(){
+        activeCats[c.key] = !activeCats[c.key];
+        item.classList.toggle('off', !activeCats[c.key]);
+        applyCatVisibility();
+      });
+      el.appendChild(item);
+    });
+  }
+
+  function buildLayers(){
+    YEARS.forEach(function(y){
+      layers[y] = {};
+      CATS.forEach(function(c){ layers[y][c.key] = L.layerGroup(); });
+    });
+    DATA.districts.forEach(function(d){
+      YEARS.forEach(function(y){
+        var rec = d.y[y];
+        if(!rec) return;
+        var catKey = CATS[rec.c].key;
+        var m = L.circleMarker([d.lat, d.lon], {
+          renderer: canvasRenderer,
+          radius: 2.6,
+          color: 'rgba(0,0,0,0.25)',
+          weight: 0.4,
+          fillColor: catColor(catKey),
+          fillOpacity: 0.82
+        });
+        m.on('click', function(){ showDetail(d, y, m); });
+        m.bindTooltip(d.n + ' &middot; ' + d.st + ' &mdash; ' + CATS.find(function(c){return c.key===catKey;}).label, {sticky:true, direction:'top', opacity:0.95});
+        layers[y][catKey].addLayer(m);
+      });
+    });
+  }
+
+  function setYear(y){
+    activeYear = y;
+    Array.prototype.forEach.call(document.querySelectorAll('#yearTabs button'), function(b,i){
+      b.className = YEARS[i]===y ? 'active' : '';
+    });
+    YEARS.forEach(function(yy){
+      CATS.forEach(function(c){
+        if(map.hasLayer(layers[yy][c.key])) map.removeLayer(layers[yy][c.key]);
+      });
+    });
+    applyCatVisibility();
+    updateStatTable();
+  }
+
+  function applyCatVisibility(){
+    CATS.forEach(function(c){
+      var grp = layers[activeYear][c.key];
+      if(activeCats[c.key]){ if(!map.hasLayer(grp)) grp.addTo(map); }
+      else { if(map.hasLayer(grp)) map.removeLayer(grp); }
+    });
+    updateStatTable();
+  }
+
+  function refreshColors(){
+    if(statesLayer){
+      statesLayer.setStyle({
+        color: getComputedStyle(root).getPropertyValue('--map-border').trim(),
+        fillColor: getComputedStyle(root).getPropertyValue('--map-land').trim()
+      });
+    }
+    if(map && map.getContainer()){ map.getContainer().style.background = getComputedStyle(root).getPropertyValue('--map-bg').trim(); }
+    if(!DATA) return;
+    YEARS.forEach(function(y){
+      CATS.forEach(function(c){
+        var col = catColor(c.key);
+        layers[y][c.key].eachLayer(function(m){ m.setStyle({fillColor: col}); });
+      });
+    });
+    document.querySelectorAll('.swatch').forEach(function(sw,i){ sw.style.background = catColor(CATS[i].key); });
+    document.querySelectorAll('table.stat .sw').forEach(function(sw,i){ sw.style.background = catColor(CATS[i].key); });
+  }
+
+  // ---------- stat table ----------
+  function updateStatTable(){
+    var counts = {};
+    CATS.forEach(function(c){ counts[c.key] = 0; });
+    var total = 0;
+    DATA.districts.forEach(function(d){
+      var rec = d.y[activeYear];
+      if(!rec) return;
+      counts[CATS[rec.c].key]++; total++;
+    });
+    var table = document.getElementById('statTable');
+    var rows = '<tr><th></th><th>Districts</th><th>Share</th></tr>';
+    CATS.forEach(function(c){
+      var n = counts[c.key];
+      var pct = total? (100*n/total).toFixed(1) : '0.0';
+      var cntEl = document.querySelector('.cnt[data-cat="'+c.key+'"]');
+      if(cntEl) cntEl.textContent = n.toLocaleString();
+      rows += '<tr><td class="name"><span class="sw" style="background:'+catColor(c.key)+'"></span>'+c.label+'</td><td class="tabular">'+n.toLocaleString()+'</td><td class="tabular">'+pct+'%</td></tr>';
+    });
+    var libMissing = counts.lib_missing_seda_complete + counts.lib_missing_seda_partial + counts.lib_missing_seda_missing;
+    var libIncomplete = counts.lib_incomplete_seda_complete + counts.lib_incomplete_seda_partial + counts.lib_incomplete_seda_missing;
+    var libMissingPct = total? (100*libMissing/total).toFixed(1) : '0.0';
+    var libIncompletePct = total? (100*libIncomplete/total).toFixed(1) : '0.0';
+    rows += '<tr class="sum-row"><td class="name">&nbsp;&nbsp;&rarr; library missing, combined (all 3 SEDA tiers)</td><td class="tabular">'+libMissing.toLocaleString()+'</td><td class="tabular">'+libMissingPct+'%</td></tr>';
+    rows += '<tr class="sum-row"><td class="name">&nbsp;&nbsp;&rarr; library incomplete, combined (all 3 SEDA tiers)</td><td class="tabular">'+libIncomplete.toLocaleString()+'</td><td class="tabular">'+libIncompletePct+'%</td></tr>';
+    rows += '<tr><td class="name"><b>Total</b></td><td class="tabular"><b>'+total.toLocaleString()+'</b></td><td></td></tr>';
+    table.innerHTML = rows;
+  }
+
+  // ---------- detail panel ----------
+  function fmtNum(v, suffix){
+    if(v===null || v===undefined) return null;
+    return Math.round(v).toLocaleString() + (suffix||'');
+  }
+  function fmtScore(v){
+    if(v===null || v===undefined) return null;
+    return (v>=0?'+':'') + v.toFixed(2);
+  }
+
+  function showDetail(d, year, marker){
+    if(selectedMarker){ selectedMarker.setStyle({weight:0.4}); }
+    marker.setStyle({weight:1.6});
+    selectedMarker = marker;
+
+    var rec = d.y[year];
+    var catKey = CATS[rec.c].key;
+    var catLabel = CATS.find(function(c){return c.key===catKey;}).label;
+
+    var circ = fmtNum(rec.circ);
+    var kidcirc = fmtNum(rec.kid);
+    var pop = fmtNum(rec.pop);
+    var s3 = fmtScore(rec.s3);
+    var s6 = fmtScore(rec.s6);
+
+    var yearsRows = '';
+    YEARS.forEach(function(y){
+      var r = d.y[y];
+      if(!r){ yearsRows += '<tr'+(y===year?' class="now"':'')+'><td>'+y+'</td><td colspan="3">no record</td></tr>'; return; }
+      yearsRows += '<tr'+(y===year?' class="now"':'')+'><td>'+y+'</td><td class="tabular">'+ (fmtNum(r.kid)||'&ndash;') +'</td><td class="tabular">'+ (fmtNum(r.circ)||'&ndash;') +'</td><td class="tabular">'+(fmtScore(r.s3)||'&ndash;')+'</td><td class="tabular">'+(fmtScore(r.s6)||'&ndash;')+'</td></tr>';
+    });
+
+    document.getElementById('detailBody').innerHTML =
+      '<div class="detail-name">'+d.n+'</div>'+
+      '<div class="detail-sub">'+d.st+' &middot; GEOID '+d.g+' &middot; FY '+year+'</div>'+
+      '<div class="detail-tag" style="background:'+catColor(catKey)+'22; color:'+catColor(catKey)+'"><span class="dot" style="background:'+catColor(catKey)+'"></span>'+catLabel+'</div>'+
+      '<div class="detail-grid">'+
+        '<div><div class="k">Weighted children&rsquo;s circulation</div><div class="v'+(kidcirc===null?' na':'')+'">'+(kidcirc||'not on record')+'</div></div>'+
+        '<div><div class="k">Weighted total circulation</div><div class="v'+(circ===null?' na':'')+'">'+(circ||'not on record')+(rec.est?' (partly est.)':'')+'</div></div>'+
+        '<div><div class="k">Weighted population</div><div class="v'+(pop===null?' na':'')+'">'+(pop||'not on record')+'</div></div>'+
+        '<div><div class="k">Contributing libraries</div><div class="v">'+rec.nl+' matched &middot; '+rec.nlg+' overlapping</div></div>'+
+        '<div><div class="k">LSA coverage of district</div><div class="v">'+(rec.cov!==null && rec.cov!==undefined ? (100*rec.cov).toFixed(1)+'%' : '&ndash;')+'</div></div>'+
+        '<div><div class="k">SEDA grade 3 score</div><div class="v'+(s3===null?' na':'')+'">'+(s3||'not on record')+'</div></div>'+
+        '<div><div class="k">SEDA grade 6 score</div><div class="v'+(s6===null?' na':'')+'">'+(s6||'not on record')+'</div></div>'+
+      '</div>'+
+      '<div class="detail-years"><table><tr><th></th><th>Children&rsquo;s circ</th><th>Total circ</th><th>SEDA g3</th><th>SEDA g6</th></tr>'+yearsRows+'</table></div>';
+
+    if(window.innerWidth<=860){ document.getElementById('sidePanel').classList.add('open'); }
+  }
+
+  document.getElementById('panelClose').addEventListener('click', function(){
+    document.getElementById('sidePanel').classList.remove('open');
+  });
+
+
+  // ---------- circle-size sensitivity ----------
+  var SENS = null, ringLayer = null, rings = {}, dIndex = {}, sensMode = 'scale';
+  function initSens(){
+    DATA.districts.forEach(function(d){ dIndex[d.g] = d; });
+    fetch('circle_sensitivity.json').then(function(r){return r.json();}).then(function(j){
+      SENS = j.rows;
+      map.createPane('rings'); map.getPane('rings').style.zIndex = 650; map.getPane('rings').style.pointerEvents = 'none';
+      ringLayer = L.layerGroup().addTo(map);
+      SENS.forEach(function(r){
+        var d = dIndex[r.g]; if(!d) return;
+        rings[r.g] = L.circleMarker([d.lat, d.lon], {pane:'rings', radius:7, color:'#c0182d', weight:2, fill:false, interactive:false});
+      });
+      var s = document.getElementById('scaleSlider'), f = document.getElementById('fixedSlider');
+      s.addEventListener('input', function(){ sensMode='scale'; f.value=0; updateSens(); });
+      f.addEventListener('input', function(){ if(+f.value>0){ sensMode='fixed'; } else { sensMode='scale'; } updateSens(); });
+      document.getElementById('hlToggle').addEventListener('change', updateSens);
+      document.getElementById('sensReset').addEventListener('click', function(){ sensMode='scale'; s.value=1; f.value=0; updateSens(); });
+      updateSens();
+    });
+  }
+  function unreached(mode, v){
+    if(mode==='scale'){ if(v<=0) return SENS; return SENS.filter(function(r){ return r.t > v; }); }
+    return SENS.filter(function(r){ return r.d > v; });
+  }
+  function drawSensChart(mode, v){
+    var W=280,H=120,pl=34,pr=8,pt=8,pb=22, xmax = mode==='scale'?4:40, step = mode==='scale'?0.05:1;
+    var pts=[], ymax=SENS.length, ymin=Math.floor(unreached(mode,xmax).length/50)*50;
+    for(var x=(mode==='scale'?0:1); x<=xmax+1e-9; x+=step){ pts.push([x, unreached(mode,x).length]); }
+    function X(x){return pl+(W-pl-pr)*x/xmax;} function Y(y){return pt+(H-pt-pb)*(1-(y-ymin)/(ymax-ymin));}
+    var ink=getComputedStyle(root).getPropertyValue('--text-3').trim(), acc=getComputedStyle(root).getPropertyValue('--accent').trim();
+    var path=pts.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);}).join('');
+    var cur=unreached(mode,v).length;
+    var svg='<line x1="'+pl+'" y1="'+(H-pb)+'" x2="'+(W-pr)+'" y2="'+(H-pb)+'" stroke="'+ink+'" stroke-width="0.6"/>'+
+      '<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(H-pb)+'" stroke="'+ink+'" stroke-width="0.6"/>'+
+      '<text x="'+(pl-4)+'" y="'+(pt+4)+'" text-anchor="end" font-size="9" fill="'+ink+'">'+ymax+'</text>'+
+      '<text x="'+(pl-4)+'" y="'+(H-pb)+'" text-anchor="end" font-size="9" fill="'+ink+'">'+ymin+'</text>'+
+      '<text x="'+pl+'" y="'+(H-8)+'" font-size="9" fill="'+ink+'">0</text>'+
+      '<text x="'+(W-pr)+'" y="'+(H-8)+'" text-anchor="end" font-size="9" fill="'+ink+'">'+(mode==='scale'?'4&times;':'40 km')+'</text>'+
+      '<text x="'+((pl+W-pr)/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="'+ink+'">'+(mode==='scale'?'radius multiplier':'fixed radius')+'</text>'+
+      '<path d="'+path+'" fill="none" stroke="'+acc+'" stroke-width="1.6"/>';
+    if(mode==='scale'){ svg+='<circle cx="'+X(1).toFixed(1)+'" cy="'+Y(unreached('scale',1).length).toFixed(1)+'" r="2.6" fill="none" stroke="'+ink+'" stroke-width="1"/>'; }
+    svg+='<circle cx="'+X(v).toFixed(1)+'" cy="'+Y(cur).toFixed(1)+'" r="4" fill="#c0182d"/>';
+    document.getElementById('sensChart').innerHTML=svg;
+  }
+  function updateSens(){
+    if(!SENS) return;
+    var s=+document.getElementById('scaleSlider').value, f=+document.getElementById('fixedSlider').value;
+    var mode=sensMode, v = mode==='scale'? s : f;
+    var list=unreached(mode,v), n=list.length;
+    document.getElementById('scaleOut').innerHTML = s.toFixed(2)+'&times;'+(s===0?' (none)':'');
+    document.getElementById('fixedOut').textContent = f>0 ? f+' km' : 'off';
+    document.getElementById('scaleRow').classList.toggle('inactive', mode!=='scale');
+    document.getElementById('fixedRow').classList.toggle('inactive', mode!=='fixed');
+    document.getElementById('calloutNum').textContent = n;
+    var sub=document.getElementById('calloutSub');
+    sub.textContent = (mode==='scale' && s===1) ? '' : '(paper: 295 at 1.00\u00d7)';
+    var txt;
+    if(mode==='scale' && s===0) txt='With no circles at all, only measured and outlet-reconstructed boundaries count, and '+n+' districts are unreached.';
+    else if(mode==='scale') txt='If every estimated circle had '+s.toFixed(2)+'\u00d7 its population-based radius, '+n+' districts would be unreached ('+(n-295>=0?'+':'')+(n-295)+' vs. the paper).';
+    else txt='If every estimated circle had the same '+f+' km radius, '+n+' districts would be unreached.';
+    txt+=' Median circle radius in the paper is about 6 km.';
+    document.getElementById('sensNote').textContent=txt;
+    drawSensChart(mode, v);
+    ringLayer.clearLayers();
+    if(document.getElementById('hlToggle').checked){ list.forEach(function(r){ if(rings[r.g]) ringLayer.addLayer(rings[r.g]); }); }
+  }
+
+  // ---------- search ----------
+  var searchInput = document.getElementById('searchInput');
+  var searchResults = document.getElementById('searchResults');
+  var searchIndex = [];
+  function buildSearchIndex(){
+    searchIndex = DATA.districts.map(function(d){ return {d:d, key:(d.n+' '+d.st).toLowerCase()}; });
+  }
+  searchInput.addEventListener('input', function(){
+    var q = searchInput.value.trim().toLowerCase();
+    if(q.length<2){ searchResults.classList.remove('open'); searchResults.innerHTML=''; return; }
+    var starts = [], wordStarts = [], contains = [];
+    for(var i=0;i<searchIndex.length;i++){
+      var key = searchIndex[i].key, idx = key.indexOf(q);
+      if(idx===-1) continue;
+      if(idx===0) starts.push(searchIndex[i].d);
+      else if(key.charAt(idx-1)===' ') wordStarts.push(searchIndex[i].d);
+      else contains.push(searchIndex[i].d);
+    }
+    var hits = starts.concat(wordStarts, contains).slice(0,20);
+    if(!hits.length){ searchResults.innerHTML = '<button disabled style="color:var(--text-3);cursor:default;">No matches</button>'; searchResults.classList.add('open'); return; }
+    searchResults.innerHTML = hits.map(function(d,i){
+      return '<button data-i="'+i+'">'+d.n+' <span class="r-state">'+d.st+'</span></button>';
+    }).join('');
+    searchResults.classList.add('open');
+    Array.prototype.forEach.call(searchResults.querySelectorAll('button[data-i]'), function(btn){
+      btn.addEventListener('click', function(){
+        var d = hits[+btn.getAttribute('data-i')];
+        goToDistrict(d);
+        searchResults.classList.remove('open');
+        searchInput.value = d.n;
+      });
+    });
+  });
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('.search-wrap')) searchResults.classList.remove('open');
+  });
+
+  function goToDistrict(d){
+    map.setView([d.lat, d.lon], 9, {animate:true});
+    var rec = d.y[activeYear];
+    if(!rec) return;
+    var catKey = CATS[rec.c].key;
+    if(!activeCats[catKey]){
+      activeCats[catKey] = true;
+      document.querySelectorAll('.legend-item').forEach(function(item,i){ if(CATS[i].key===catKey) item.classList.remove('off'); });
+      applyCatVisibility();
+    }
+    var found = null;
+    layers[activeYear][catKey].eachLayer(function(m){
+      var ll = m.getLatLng();
+      if(Math.abs(ll.lat-d.lat)<0.0001 && Math.abs(ll.lng-d.lon)<0.0001) found = m;
+    });
+    if(found){ showDetail(d, activeYear, found); found.openTooltip(); }
+  }
+
+})();
+</script>
+</body>
+</html>
+
+</body></html>
