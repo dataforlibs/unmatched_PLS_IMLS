@@ -369,7 +369,14 @@
       buildLegend();
       buildLayers();
       var shapeBtn = document.querySelector('#shapeTabs button[data-s=poly]'); shapeBtn.textContent = 'Boundaries (loading\u2026)';
-      fetch('district_polygons.geojson').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(pg){ POLYGEO = pg; buildPolys(); shapeBtn.textContent = 'Boundaries'; setShape(shapeMode); }).catch(function(e){ shapeBtn.textContent = 'Boundaries (unavailable)'; shapeBtn.title = 'Could not load district_polygons.geojson: ' + e.message + '. Serve this folder over http and keep the file next to index.html.'; setShape('dots'); });
+      var stage = 'download';
+      fetch('district_polygons.geojson.gz').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); }).then(function(buf){
+        var u8 = new Uint8Array(buf), gz = u8.length > 2 && u8[0] === 0x1f && u8[1] === 0x8b;
+        stage = gz ? 'unzipping ('+(buf.byteLength/1e6).toFixed(0)+' MB)' : 'reading';
+        if(!gz) return new Response(buf).text();
+        if(typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unzip files; use a current Chrome, Safari or Firefox');
+        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      }).then(function(txt){ stage = 'parsing ('+Math.round(txt.length/1e6)+' MB)'; return JSON.parse(txt); }).then(function(pg){ stage = 'drawing'; POLYGEO = pg; buildPolys(); shapeBtn.textContent = 'Boundaries'; setShape(shapeMode); }).catch(function(e){ var msg = 'Failed while ' + stage + ': ' + (e && e.message ? e.message : e); console.error(msg, e); shapeBtn.textContent = 'Boundaries (unavailable)'; shapeBtn.title = msg; var n = document.getElementById('polyErr'); if(!n){ n = document.createElement('div'); n.id = 'polyErr'; n.style.cssText = 'font-size:12px;color:#a33;margin:6px 0'; shapeBtn.parentNode.parentNode.appendChild(n); } n.textContent = 'Boundaries could not be shown. ' + msg; setShape('dots'); });
       setYear(activeYear);
       buildSearchIndex();
       initSens();
