@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>District Data Completeness</title>
+<!-- version: boundaries + circle sliders 2026-12-22 -->
 <meta name="description" content="Interactive map of library-circulation and reading-achievement data completeness across US school districts, FY2022-FY2024.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
@@ -223,6 +224,21 @@
   .sens button.reset{margin-top:10px; border:1px solid var(--border); background:var(--surface); color:var(--text-2); font:inherit; font-size:11.5px; padding:4px 9px; border-radius:6px; cursor:pointer;}
   .callout-num small{font-size:13px; font-weight:600; color:var(--text-3); margin-left:6px;}
 
+  .sel-clear{float:right; border:1px solid var(--border); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:11.5px; padding:3px 8px; border-radius:6px; cursor:pointer; margin-top:8px;}
+  .sel-clear:hover{background:var(--surface); color:var(--text-1);}
+  .link-filter{font-size:12px;margin:4px 0 8px;color:#555}.link-filter select{font:inherit;margin:0 2px}.link-box{margin-top:16px; border-top:1px solid var(--border); padding-top:12px;}
+  .link-box h3{font-family:"Libre Franklin",sans-serif; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-2); font-weight:700; margin:0 0 8px;}
+  .lib-item{display:block; width:100%; text-align:left; background:none; border:1px solid var(--border); border-radius:8px; padding:7px 9px; margin-bottom:6px; color:var(--text-1); font:inherit; font-size:12.5px; cursor:pointer;}
+  .lib-item:hover,.lib-item.hot{background:var(--surface-2); border-color:#1f5fbf;}
+  .lib-item .ln{font-weight:600;}
+  .lib-item .lm{color:var(--text-3); font-size:11px; margin-top:2px;}
+  .ev{display:inline-block; font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; margin-right:6px; color:#fff;}
+  .ev.M{background:#1f5fbf;} .ev.O{background:#7a5bc7;} .ev.C{background:#c0182d;}
+  .link-note{color:var(--text-3); font-size:11.5px; margin-top:6px; line-height:1.45;}
+  .link-actions{display:flex; gap:8px; margin-bottom:8px;}
+  .link-actions button{border:1px solid var(--border); background:var(--surface); color:var(--text-2); font:inherit; font-size:11.5px; padding:3px 8px; border-radius:6px; cursor:pointer;}
+  .legend-note{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-3); padding:5px 9px;}
+  .legend-note .swatch{border-radius:2px;}
   .panel-close{display:none;}
   @media (max-width: 860px){
     aside{position:fixed; right:0; top:0; bottom:0; width:88vw; max-width:360px; z-index:1500; box-shadow:var(--shadow); transform:translateX(100%); transition:transform .2s ease;}
@@ -249,6 +265,7 @@
 
 <div class="toolbar">
   <div class="yeartabs" id="yearTabs" role="tablist" aria-label="Fiscal year"></div>
+  <div class="yeartabs" id="shapeTabs" role="tablist" aria-label="Draw districts as"><button type="button" data-s="poly" class="active">Boundaries</button><button type="button" data-s="dots">Dots</button></div>
   <div class="legend" id="legend" role="group" aria-label="Data completeness category filters"></div>
   <div class="search-wrap">
     <input id="searchInput" type="text" placeholder="Search district or state (e.g. Dale County, AL)&hellip;" autocomplete="off">
@@ -262,7 +279,7 @@
     <button class="panel-close" id="panelClose" type="button">&larr; Back to map</button>
     <div class="panel">
       <h2>Selected district</h2>
-      <div id="detailBody"><div class="detail-empty">Click any point on the map, or search above, to see a district&rsquo;s exact circulation and SEDA numbers for all three years.</div></div>
+      <div id="detailBody"><div class="detail-empty">Click any district on the map, or search above, to see its circulation and SEDA numbers and the libraries linked to it. Click it again, press Esc, or click empty map to deselect.</div></div>
     </div>
     <div class="panel callout">
       <h2>One rule, everywhere</h2>
@@ -279,7 +296,7 @@
         <div class="ticks"><span>off</span><span>10 km</span><span>20 km</span><span>30 km</span><span>40 km</span></div>
         <svg id="sensChart" viewBox="0 0 280 120" role="img" aria-label="Unreached districts as a function of circle size"></svg>
         <div class="note" id="sensNote"></div>
-        <label class="chk"><input type="checkbox" id="hlToggle" checked> Ring these districts on the map</label>
+        <label class="chk"><input type="checkbox" id="hlToggle" checked> Show these districts on the map as boundaries (red = unreached, dashed green = reached by a circle at this size)</label>
         <button class="reset" id="sensReset" type="button">Reset to paper (1.00&times;)</button>
       </div>
 
@@ -293,7 +310,7 @@
   </aside>
 </main>
 
-<footer>Source: PLS circulation data joined to SEDA reading-achievement scores by reconstructed library service-area footprint &middot; district centroids, FY2022&ndash;FY2024 &middot; one dot per school district (n = 10,887)</footer>
+<footer>Source: PLS circulation data joined to SEDA reading-achievement scores by reconstructed library service-area footprint &middot; district centroids, FY2022&ndash;FY2024 &middot; each district drawn as its simplified NCES boundary or, in Dots view, as a dot at its internal point (n = 10,887; boundaries simplified for display)</footer>
 
 <script>
 (function(){
@@ -314,7 +331,7 @@
   var activeYear = '2023';
   var activeCats = {};
   CATS.forEach(function(c){ activeCats[c.key] = true; });
-  var DATA = null;
+  var DATA = null, POLYGEO = null, polyAll = {}, polyGroup = null, shapeMode = 'poly';
   var map, panes = {}, layers = {}; // layers[year][catKey] = L.layerGroup
   var selectedMarker = null;
   var statesLayer = null;
@@ -351,6 +368,8 @@
       buildYearTabs();
       buildLegend();
       buildLayers();
+      var shapeBtn = document.querySelector('#shapeTabs button[data-s=poly]'); shapeBtn.textContent = 'Boundaries (loading\u2026)';
+      fetch('district_polygons.geojson').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(pg){ POLYGEO = pg; buildPolys(); shapeBtn.textContent = 'Boundaries'; setShape(shapeMode); }).catch(function(e){ shapeBtn.textContent = 'Boundaries (unavailable)'; shapeBtn.title = 'Could not load district_polygons.geojson: ' + e.message + '. Serve this folder over http and keep the file next to index.html.'; setShape('dots'); });
       setYear(activeYear);
       buildSearchIndex();
       initSens();
@@ -361,7 +380,7 @@
     statesLayer = L.geoJSON(geo, {
       renderer: canvasRenderer,
       style:function(){
-        return {color: getComputedStyle(root).getPropertyValue('--map-border').trim(), weight:1, fillColor: getComputedStyle(root).getPropertyValue('--map-land').trim(), fillOpacity:1};
+        return {color: getComputedStyle(root).getPropertyValue('--map-border').trim(), weight:1, fillColor: getComputedStyle(root).getPropertyValue('--map-land').trim(), fillOpacity: (typeof shapeMode!=='undefined' && shapeMode==='poly') ? 0 : 1};
       }
     }).addTo(map);
   }
@@ -394,6 +413,7 @@
       });
       el.appendChild(item);
     });
+    var note = document.createElement('div'); note.className='legend-note'; note.innerHTML='<span class="swatch" style="background:#c9cdc6"></span><span>Boundary not in the analysis data</span>'; el.appendChild(note);
   }
 
   function buildLayers(){
@@ -414,12 +434,66 @@
           fillColor: catColor(catKey),
           fillOpacity: 0.82
         });
-        m.on('click', function(){ showDetail(d, y, m); });
+        m.on('click', function(){ pick(d, m); });
+        m.on('mouseover', function(){ m.setRadius(5); }); m.on('mouseout', function(){ m.setRadius(2.6); });
         m.bindTooltip(d.n + ' &middot; ' + d.st + ' &mdash; ' + CATS.find(function(c){return c.key===catKey;}).label, {sticky:true, direction:'top', opacity:0.95});
         layers[y][catKey].addLayer(m);
       });
     });
   }
+
+  // ---------- district boundaries ----------
+  function polyStyle(d){
+    var rec = d.y[activeYear];
+    if(!rec) return {fillOpacity:0, weight:0, opacity:0};
+    var key = CATS[rec.c].key;
+    if(!activeCats[key]) return {fillOpacity:0, weight:0, opacity:0};
+    return {fillColor:catColor(key), fillOpacity:0.85, color:'rgba(0,0,0,0.35)', weight:0.3, opacity:1};
+  }
+  function buildPolys(){
+    var gp = {};
+    Object.keys(POLYGEO.gmap).forEach(function(g){ gp[POLYGEO.gmap[g]] = g; });
+    var dById = {}; DATA.districts.forEach(function(d){ dById[d.g] = d; });
+    var polyRenderer = L.canvas({padding:0.3});
+    polyGroup = L.layerGroup();
+    // seam filler: every boundary drawn once in a neutral colour with a stroke, so hairline gaps between neighbours show grey, not the page background
+    var baseR = L.canvas({padding:0.3});
+    window.dcMap = map;
+    POLYGEO.features.forEach(function(ft){ polyGroup.addLayer(L.geoJSON(ft, {renderer: baseR, interactive:false, style:{fillColor:'#b9beb4', fillOpacity:1, color:'#b9beb4', weight:1.4, opacity:1}})); });
+    POLYGEO.features.forEach(function(ft){
+      if(!ft.properties.u) return;
+      var g = L.geoJSON(ft, {renderer: polyRenderer, style:{fillColor:'#c9cdc6', fillOpacity:0.65, color:'rgba(0,0,0,0.25)', weight:0.3}});
+      g.bindTooltip(ft.properties.n + ' \u2014 not in the analysis data', {sticky:true, direction:'top', opacity:0.95});
+      polyGroup.addLayer(g);
+    });
+    POLYGEO.features.forEach(function(ft){
+      if(ft.properties.u) return;
+      var d = dById[gp[ft.properties.p]]; if(!d) return;
+      var lyr = L.geoJSON(ft, {renderer: polyRenderer, style: polyStyle(d)});
+      lyr.setStyle = lyr.setStyle; // L.GeoJSON.setStyle applies to children
+      lyr.on('click', function(){ pick(d, lyr); });
+      lyr.bindTooltip(d.n + ' \u00b7 ' + d.st, {sticky:true, direction:'top', opacity:0.95});
+      lyr._d = d; polyAll[d.g] = lyr; polyGroup.addLayer(lyr);
+    });
+    ensureOverlay();
+  }
+  function restylePolys(){
+    Object.keys(polyAll).forEach(function(g){ var l = polyAll[g]; l.setStyle(polyStyle(l._d)); });
+  }
+  function setShape(mode){
+    shapeMode = mode;
+    if(statesLayer){ statesLayer.setStyle({fillOpacity: mode==='poly' ? 0 : 1}); }
+    Array.prototype.forEach.call(document.querySelectorAll('#shapeTabs button'), function(b){ b.className = b.getAttribute('data-s')===mode ? 'active' : ''; });
+    if(!polyGroup) return;
+    YEARS.forEach(function(yy){ CATS.forEach(function(c){ if(map.hasLayer(layers[yy][c.key])) map.removeLayer(layers[yy][c.key]); }); });
+    if(map.hasLayer(polyGroup)) map.removeLayer(polyGroup);
+    if(mode==='poly'){ polyGroup.addTo(map); restylePolys(); }
+    else { applyCatVisibility(); }
+    if(sel) refreshSelection();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#shapeTabs button'), function(b){
+    b.addEventListener('click', function(){ setShape(b.getAttribute('data-s')); });
+  });
 
   function setYear(y){
     activeYear = y;
@@ -433,9 +507,11 @@
     });
     applyCatVisibility();
     updateStatTable();
+    if(sel) refreshSelection();
   }
 
   function applyCatVisibility(){
+    if(shapeMode==='poly' && polyGroup){ restylePolys(); updateStatTable(); return; }
     CATS.forEach(function(c){
       var grp = layers[activeYear][c.key];
       if(activeCats[c.key]){ if(!map.hasLayer(grp)) grp.addTo(map); }
@@ -459,6 +535,7 @@
         layers[y][c.key].eachLayer(function(m){ m.setStyle({fillColor: col}); });
       });
     });
+    if(polyGroup) restylePolys();
     document.querySelectorAll('.swatch').forEach(function(sw,i){ sw.style.background = catColor(CATS[i].key); });
     document.querySelectorAll('table.stat .sw').forEach(function(sw,i){ sw.style.background = catColor(CATS[i].key); });
   }
@@ -502,9 +579,118 @@
     return (v>=0?'+':'') + v.toFixed(2);
   }
 
+  // ---------- selection, linked libraries ----------
+  var sel = null, justPicked = false, LINKS = null, PTS = null, ptLayer = null, ptByKey = {}, FPS = {}, linkLayer = null, linkByKey = {}, selRing = null;
+  var EVLAB = {M:'measured boundary', O:'rebuilt from outlets', C:'estimated circle'};
+  function pick(d, marker){ if(sel && sel.d === d){ clearSelection(); return; } showDetail(d, activeYear, marker); }
+  function markerFor(d){
+    if(shapeMode==='poly' && polyAll[d.g]) return polyAll[d.g];
+    var rec = d.y[activeYear]; if(!rec) return null;
+    var found = null;
+    layers[activeYear][CATS[rec.c].key].eachLayer(function(m){ var ll=m.getLatLng(); if(Math.abs(ll.lat-d.lat)<0.0001 && Math.abs(ll.lng-d.lon)<0.0001) found=m; });
+    return found;
+  }
+  function clearSelection(){
+    if(selectedMarker){ selectedMarker.setStyle(shapeMode==='poly'? polyStyle(sel?sel.d:selectedMarker._d||{y:{}}) : {weight:0.4, color:'rgba(0,0,0,0.25)'}); }
+    selectedMarker = null; sel = null;
+    if(selRing){ map.removeLayer(selRing); selRing = null; }
+    if(linkLayer){ map.removeLayer(linkLayer); linkLayer = null; }
+    if(ptLayer){ map.removeLayer(ptLayer); ptLayer = null; }
+    if(shapeMode==='poly') restylePolys();
+    document.getElementById('detailBody').innerHTML = '<div class="detail-empty">Click any district on the map, or search above, to see its circulation and SEDA numbers and the libraries linked to it. Click it again, press Esc, or click empty map to deselect.</div>';
+  }
+  function refreshSelection(){
+    if(!sel) return;
+    var m = markerFor(sel.d);
+    if(m) showDetail(sel.d, activeYear, m); else clearSelection();
+  }
+  function loadJSON(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status+' '+url); return r.json(); }); }
+  function afterDetail(d, year){
+    var b = document.getElementById('selClear'); if(b) b.addEventListener('click', clearSelection);
+    if(selRing){ map.removeLayer(selRing); }
+    selRing = L.circleMarker([d.lat, d.lon], {pane:'rings', radius:10, color:'#111', weight:2, fill:false, interactive:false}).addTo(map);
+    var box = document.getElementById('linkBox'); if(!box) return;
+    box.innerHTML = '<h3>Linked libraries</h3><div class="link-note">Loading&hellip;</div>';
+    var need = [LINKS ? Promise.resolve(LINKS) : loadJSON('district_libraries.json').then(function(j){ LINKS=j; return j; }),
+                PTS ? Promise.resolve(PTS) : loadJSON('library_points.json').then(function(j){ PTS=j; return j; }),
+                FPS[year] ? Promise.resolve(FPS[year]) : loadJSON('fp_'+year+'.geojson').then(function(j){ var idx={}; j.features.forEach(function(f){ (idx[f.properties.k]=idx[f.properties.k]||[]).push(f); }); FPS[year]=idx; return idx; })];
+    Promise.all(need).then(function(res){
+      if(!sel || sel.d !== d || activeYear !== year) return;
+      renderLinks(d, year, res[0], res[2], res[1]);
+    }).catch(function(e){ box.innerHTML = '<h3>Linked libraries</h3><div class="link-note">Could not load the library link files ('+e.message+'). Keep district_libraries.json and fp_'+year+'.geojson next to index.html and serve the folder over http.</div>'; });
+  }
+  var minShare = 0.01;
+  var PAL = ['#e6550d','#3182bd','#31a354','#756bb1','#d6616b','#8c6d31','#17becf','#e377c2'];
+  function renderLinks(d, year, L_, idx, pts){
+    var box = document.getElementById('linkBox'); if(!box) return;
+    var full = ((L_.links[d.g] && L_.links[d.g][year]) || []).slice();
+    var list = full.filter(function(r, i){ return r[2] >= minShare || i === 0 && false; });
+    if(!list.length && full.length && minShare > 0) list = [full.reduce(function(a,b){ return b[2]>a[2]?b:a; })];
+    var hidden = full.length - list.length;
+    if(linkLayer){ map.removeLayer(linkLayer); linkLayer = null; } linkByKey = {};
+    if(ptLayer){ map.removeLayer(ptLayer); ptLayer = null; } ptByKey = {};
+    var html = '<h3>Linked libraries ('+list.length+(hidden?' of '+full.length:'')+')</h3>'+
+      (full.length?'<div class="link-filter"><label>Show libraries covering at least <select id="minShare">'+[[0,'any share'],[0.01,'1%'],[0.05,'5%'],[0.1,'10%'],[0.25,'25%']].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===minShare?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select> of the district</label></div>':'');
+    if(!list.length){
+      html += '<div class="link-note">No library footprint reaches this district in FY '+year+'. Its boundary is outside every reconstructed legal service area.</div>';
+      box.innerHTML = html; return;
+    }
+    html += '<div class="link-actions"><button type="button" id="zoomLinks">Zoom to all</button></div>';
+    list.forEach(function(r, i){
+      var info = L_.libs[r[0]] || [r[0], ''];
+      var pp = pts[r[0]] || [], nC = pp.filter(function(q){return q[2]==='CE';}).length, nB = pp.filter(function(q){return q[2]==='BR';}).length, nM = pp.filter(function(q){return q[2]==='BS'||q[2]==='BM';}).length;
+      var cnt = pp.length && pp[0][2]!=='AE' ? (nC+' central'+(nB?' &middot; '+nB+' branch'+(nB>1?'es':''):'')+(nM?' &middot; '+nM+' bookmobile'+(nM>1?'s':''):'')) : 'one address on file';
+      html += '<button type="button" class="lib-item" style="border-left:5px solid '+PAL[i%PAL.length]+'" data-k="'+r[0]+'"><div class="ln">'+info[0]+'</div><div class="lm"><span class="ev '+r[1]+'">'+({M:'Measured',O:'Rebuilt',C:'Circle'})[r[1]]+'</span>'+info[1]+' &middot; covers '+(100*r[2]).toFixed(r[2]<0.01?2:0)+'% of this district</div><div class="lm">'+cnt+'</div></button>';
+    });
+    if(hidden) html += '<div class="link-note">'+hidden+' further librar'+(hidden>1?'ies':'y')+' touch'+(hidden>1?'':'es')+' this district but cover'+(hidden>1?'':'s')+' less than '+(100*minShare)+'% of it, so they are hidden here and on the map.</div>';
+    html += '<div class="link-note"><span class="ev M">Measured</span> boundary taken from Census geography &middot; <span class="ev O">Rebuilt</span> from outlet locations &middot; <span class="ev C">Circle</span> estimated from population density (dashed). Click a library to zoom to its footprint. Map markers: large dot with black ring = central library, small dot = branch, square-ish dashed ring = bookmobile; outlet locations are as reported for FY2023, and a grey ring marks a library whose only location on file is its administrative address.</div>';
+    box.innerHTML = html;
+    var ms = document.getElementById('minShare'); if(ms) ms.addEventListener('change', function(){ minShare = parseFloat(ms.value); renderLinks(d, year, L_, idx, pts); });
+    if(!map.getPane('links')){ map.createPane('links'); map.getPane('links').style.zIndex = 620; map.getPane('links').style.pointerEvents = 'none'; }
+    var svg = L.svg({pane:'links'}); linkLayer = L.layerGroup();
+    list.forEach(function(r){
+      (idx[r[0]]||[]).forEach(function(f){
+        var circ = r[1]==='C';
+        var g = L.geoJSON(f, {renderer:svg, pane:'links', interactive:false, style:{color:circ?'#c0182d':'#1f5fbf', weight:2, dashArray:circ?'5 4':null, fillColor:circ?'#c0182d':'#1f5fbf', fillOpacity:0.08}});
+        (linkByKey[r[0]] = linkByKey[r[0]] || []).push(g); linkLayer.addLayer(g);
+      });
+    });
+    linkLayer.addTo(map);
+    if(!map.getPane('libpts')){ map.createPane('libpts'); map.getPane('libpts').style.zIndex = 640; }
+    var psvg = L.svg({pane:'libpts'}); ptLayer = L.layerGroup();
+    list.forEach(function(r, i){
+      var col = PAL[i%PAL.length];
+      (pts[r[0]]||[]).forEach(function(q){
+        var t = q[2], opt;
+        if(t==='CE') opt = {radius:8, fillColor:col, fillOpacity:1, color:'#111', weight:2.5};
+        else if(t==='BR') opt = {radius:5, fillColor:col, fillOpacity:0.95, color:'#fff', weight:1.5};
+        else if(t==='AE') opt = {radius:6, fillColor:col, fillOpacity:0.6, color:'#666', weight:2};
+        else opt = {radius:4, fillColor:col, fillOpacity:0.9, color:'#111', weight:1.5, dashArray:'2 2'};
+        var m = L.circleMarker([q[0], q[1]], Object.assign({pane:'ptpane_placeholder', renderer:psvg}, opt));
+        m.options.pane = 'libpts';
+        var lab = {CE:'Central library', BR:'Branch', BS:'Bookmobile', BM:'Bookmobile', AE:'Administrative address'}[t] || t;
+        m.bindTooltip('<b>'+q[3]+'</b><br>'+lab+(q[4]?' &middot; '+q[4]:'')+'<br><span style="opacity:.7">'+(L_.libs[r[0]]||[r[0]])[0]+'</span>', {direction:'top', opacity:0.95});
+        (ptByKey[r[0]] = ptByKey[r[0]] || []).push(m); ptLayer.addLayer(m);
+      });
+    });
+    ptLayer.addTo(map);
+    function boundsOf(keys){ var b=null; keys.forEach(function(k){ (ptByKey[k]||[]).forEach(function(m){ var ll=m.getLatLng(); b = b? b.extend(ll) : L.latLngBounds(ll, ll); }); }); keys.forEach(function(k){ (linkByKey[k]||[]).forEach(function(g){ var bb=g.getBounds(); b = b? b.extend(bb) : L.latLngBounds(bb.getSouthWest(), bb.getNorthEast()); }); }); return b; }
+    document.getElementById('zoomLinks').addEventListener('click', function(){ var b = boundsOf(list.map(function(r){return r[0];})); if(b) map.fitBounds(b.pad(0.1), {maxZoom:10}); });
+    Array.prototype.forEach.call(box.querySelectorAll('.lib-item'), function(el){
+      var k = el.getAttribute('data-k');
+      el.addEventListener('click', function(){ var b = boundsOf([k]); if(b) map.fitBounds(b.pad(0.15), {maxZoom:10}); });
+      el.addEventListener('mouseenter', function(){ el.classList.add('hot'); (linkByKey[k]||[]).forEach(function(g){ g.setStyle({weight:4, fillOpacity:0.25}); }); (ptByKey[k]||[]).forEach(function(m){ m.setStyle({weight:4}); m.bringToFront(); }); });
+      el.addEventListener('mouseleave', function(){ el.classList.remove('hot'); (linkByKey[k]||[]).forEach(function(g){ g.setStyle({weight:2, fillOpacity:0.08}); }); (ptByKey[k]||[]).forEach(function(m){ m.setStyle({weight: m.options.radius>=8?2.5:1.5}); }); });
+    });
+  }
+  map.on('click', function(){ if(justPicked) return; if(sel) clearSelection(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && sel) clearSelection(); });
+
   function showDetail(d, year, marker){
-    if(selectedMarker){ selectedMarker.setStyle({weight:0.4}); }
-    marker.setStyle({weight:1.6});
+    justPicked = true; setTimeout(function(){ justPicked = false; }, 0);
+    sel = {d:d};
+    if(selectedMarker && selectedMarker !== marker){ selectedMarker.setStyle(shapeMode==='poly'? {weight:0.3, color:'rgba(0,0,0,0.35)'} : {weight:0.4, color:'rgba(0,0,0,0.25)'}); }
+    marker.setStyle({weight:1.8, color:'#111'});
     selectedMarker = marker;
 
     var rec = d.y[year];
@@ -525,7 +711,7 @@
     });
 
     document.getElementById('detailBody').innerHTML =
-      '<div class="detail-name">'+d.n+'</div>'+
+      '<button type="button" class="sel-clear" id="selClear">Clear selection &times;</button><div class="detail-name">'+d.n+'</div>'+
       '<div class="detail-sub">'+d.st+' &middot; GEOID '+d.g+' &middot; FY '+year+'</div>'+
       '<div class="detail-tag" style="background:'+catColor(catKey)+'22; color:'+catColor(catKey)+'"><span class="dot" style="background:'+catColor(catKey)+'"></span>'+catLabel+'</div>'+
       '<div class="detail-grid">'+
@@ -537,7 +723,8 @@
         '<div><div class="k">SEDA grade 3 score</div><div class="v'+(s3===null?' na':'')+'">'+(s3||'not on record')+'</div></div>'+
         '<div><div class="k">SEDA grade 6 score</div><div class="v'+(s6===null?' na':'')+'">'+(s6||'not on record')+'</div></div>'+
       '</div>'+
-      '<div class="detail-years"><table><tr><th></th><th>Children&rsquo;s circ</th><th>Total circ</th><th>SEDA g3</th><th>SEDA g6</th></tr>'+yearsRows+'</table></div>';
+      '<div class="detail-years"><table><tr><th></th><th>Children&rsquo;s circ</th><th>Total circ</th><th>SEDA g3</th><th>SEDA g6</th></tr>'+yearsRows+'</table></div><div id="linkBox" class="link-box"></div>';
+    afterDetail(d, year);
 
     if(window.innerWidth<=860){ document.getElementById('sidePanel').classList.add('open'); }
   }
@@ -548,13 +735,18 @@
 
 
   // ---------- circle-size sensitivity ----------
-  var SENS = null, ringLayer = null, rings = {}, dIndex = {}, sensMode = 'scale';
+  var SENS = null, ringLayer = null, rings = {}, dIndex = {}, sensMode = 'scale', polyLayer = null, polys = {}, polyRows = {};
   function initSens(){
     DATA.districts.forEach(function(d){ dIndex[d.g] = d; });
     fetch('circle_sensitivity.json').then(function(r){return r.json();}).then(function(j){
       SENS = j.rows;
       map.createPane('rings'); map.getPane('rings').style.zIndex = 650; map.getPane('rings').style.pointerEvents = 'none';
+      map.createPane('polys'); map.getPane('polys').style.zIndex = 450; map.getPane('polys').style.pointerEvents = 'none';
       ringLayer = L.layerGroup().addTo(map);
+      var svgR = L.svg({pane:'polys'});
+      SENS.forEach(function(r){ (polyRows[r.p] = polyRows[r.p] || []).push(r); });
+      polyLayer = L.layerGroup().addTo(map);
+      ensureOverlay();
       SENS.forEach(function(r){
         var d = dIndex[r.g]; if(!d) return;
         rings[r.g] = L.circleMarker([d.lat, d.lon], {pane:'rings', radius:7, color:'#c0182d', weight:2, fill:false, interactive:false});
@@ -566,6 +758,16 @@
       document.getElementById('sensReset').addEventListener('click', function(){ sensMode='scale'; s.value=1; f.value=0; updateSens(); });
       updateSens();
     });
+  }
+  var overlaySvg = null;
+  function ensureOverlay(){
+    if(!SENS || !POLYGEO || Object.keys(polys).length) return;
+    overlaySvg = L.svg({pane:'polys'});
+    var want = {}; SENS.forEach(function(r){ want[r.p] = true; });
+    POLYGEO.features.forEach(function(ft){
+      if(want[ft.properties.p]) polys[ft.properties.p] = L.geoJSON(ft, {renderer:overlaySvg, pane:'polys', interactive:false, style:{color:'#c0182d', weight:1.4, fillColor:'#c0182d', fillOpacity:0.35}});
+    });
+    updateSens();
   }
   function unreached(mode, v){
     if(mode==='scale'){ if(v<=0) return SENS; return SENS.filter(function(r){ return r.t > v; }); }
@@ -610,8 +812,18 @@
     txt+=' Median circle radius in the paper is about 6 km.';
     document.getElementById('sensNote').textContent=txt;
     drawSensChart(mode, v);
-    ringLayer.clearLayers();
-    if(document.getElementById('hlToggle').checked){ list.forEach(function(r){ if(rings[r.g]) ringLayer.addLayer(rings[r.g]); }); }
+    ringLayer.clearLayers(); polyLayer.clearLayers();
+    var on = document.getElementById('hlToggle').checked;
+    if(on){ list.forEach(function(r){ if(rings[r.g]) ringLayer.addLayer(rings[r.g]); }); }
+    if(on){
+      var un = {}; list.forEach(function(r){ un[r.p] = true; });
+      Object.keys(polys).forEach(function(p){
+        var isUn = !!un[p];
+        polys[p].setStyle(isUn ? {color:'#c0182d', weight:1.4, fillColor:'#c0182d', fillOpacity:0.35, dashArray:null}
+                               : {color:'#5a8f6a', weight:1, fillColor:'#5a8f6a', fillOpacity:0.18, dashArray:'3 3'});
+        polyLayer.addLayer(polys[p]);
+      });
+    }
   }
 
   // ---------- search ----------
@@ -661,6 +873,7 @@
       document.querySelectorAll('.legend-item').forEach(function(item,i){ if(CATS[i].key===catKey) item.classList.remove('off'); });
       applyCatVisibility();
     }
+    if(shapeMode==='poly' && polyAll[d.g]){ showDetail(d, activeYear, polyAll[d.g]); return; }
     var found = null;
     layers[activeYear][catKey].eachLayer(function(m){
       var ll = m.getLatLng();
