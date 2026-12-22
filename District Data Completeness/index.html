@@ -4,13 +4,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>District Data Completeness: Libraries, Schools and Reading Scores | Dataforlibs</title>
+<title>School District Data Completeness: Libraries and Reading Scores | Dataforlibs</title>
 <meta name="description" content="Interactive map of every U.S. school district, 2022-2024: where library circulation (IMLS Public Library Survey, PLS) and SEDA reading scores are both on record, with the libraries linked to each district. Part of Dataforlibs, Data Science for Libraries.">
 <meta name="keywords" content="Dataforlibs, Data Science for Libraries, IMLS, PLS, Public Library Survey, Public Libraries Survey, school districts, SEDA reading scores, library circulation, library deserts, district map">
 <link rel="canonical" href="https://dataforlibs.github.io/unmatched_PLS_IMLS/District%20Data%20Completeness/index.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dataforlibs: Data Science for Libraries">
-<meta property="og:title" content="District Data Completeness: Libraries, Schools and Reading Scores | Dataforlibs">
+<meta property="og:title" content="School District Data Completeness: Libraries and Reading Scores | Dataforlibs">
 <meta property="og:description" content="Interactive map of every U.S. school district, 2022-2024: where library circulation (IMLS Public Library Survey, PLS) and SEDA reading scores are both on record, with the libraries linked to each district. Part of Dataforlibs, Data Science for Libraries.">
 <meta property="og:url" content="https://dataforlibs.github.io/unmatched_PLS_IMLS/District%20Data%20Completeness/index.html">
 <meta property="og:image" content="https://dataforlibs.github.io/district_completeness.png">
@@ -37,15 +37,15 @@
     --map-bg:      #e7ece6;
     --map-land:    #ffffff;
     --map-border:  #c9d0c5;
-    --cat-0:       #0aac23; /* lib_complete_seda_complete */
-    --cat-1:       #5cb36a; /* lib_complete_seda_partial */
-    --cat-2:       #a9d6ae; /* lib_complete_seda_missing */
-    --cat-3:       #fbb315; /* lib_incomplete_seda_complete */
-    --cat-4:       #fccb5b; /* lib_incomplete_seda_partial */
-    --cat-5:       #fee2a6; /* lib_incomplete_seda_missing */
-    --cat-6:       #dc3c3d; /* lib_missing_seda_complete */
-    --cat-7:       #e2696a; /* lib_missing_seda_partial */
-    --cat-8:       #f0b3b3; /* lib_missing_seda_missing */
+    --cat-0:       #0b5cad; /* lib_complete_seda_complete */
+    --cat-1:       #4a9be0; /* lib_complete_seda_partial */
+    --cat-2:       #b3d4f2; /* lib_complete_seda_missing */
+    --cat-3:       #e08a00; /* lib_incomplete_seda_complete */
+    --cat-4:       #f7b500; /* lib_incomplete_seda_partial */
+    --cat-5:       #fde58a; /* lib_incomplete_seda_missing */
+    --cat-6:       #b3122b; /* lib_missing_seda_complete */
+    --cat-7:       #e0525c; /* lib_missing_seda_partial */
+    --cat-8:       #f6b8bd; /* lib_missing_seda_missing */
     --shadow: 0 1px 2px rgba(11,11,11,0.06), 0 8px 24px rgba(11,11,11,0.08);
   }
   @media (prefers-color-scheme: dark){
@@ -63,15 +63,15 @@
       --map-bg:      #0b0d0b;
       --map-land:    #1b1d1a;
       --map-border:  #33362f;
-      --cat-0:       #0aac23;
-      --cat-1:       #5fbf74;
-      --cat-2:       #9fd9ab;
-      --cat-3:       #fbb315;
-      --cat-4:       #fccb5b;
-      --cat-5:       #fee2a6;
-      --cat-6:       #dc3c3d;
-      --cat-7:       #e8797a;
-      --cat-8:       #f3b9ba;
+      --cat-0:       #2f86e0;
+      --cat-1:       #6fb0ef;
+      --cat-2:       #b7d6f5;
+      --cat-3:       #f0a000;
+      --cat-4:       #f7c948;
+      --cat-5:       #fbe6a0;
+      --cat-6:       #e5484d;
+      --cat-7:       #ef7f84;
+      --cat-8:       #f7c0c3;
       --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.45);
     }
   }
@@ -89,15 +89,15 @@
     --map-bg:      #0b0d0b;
     --map-land:    #1b1d1a;
     --map-border:  #33362f;
-    --cat-0:       #0aac23;
-    --cat-1:       #5fbf74;
-    --cat-2:       #9fd9ab;
-    --cat-3:       #fbb315;
-    --cat-4:       #fccb5b;
-    --cat-5:       #fee2a6;
-    --cat-6:       #dc3c3d;
-    --cat-7:       #e8797a;
-    --cat-8:       #f3b9ba;
+    --cat-0:       #2f86e0;
+    --cat-1:       #6fb0ef;
+    --cat-2:       #b7d6f5;
+    --cat-3:       #f0a000;
+    --cat-4:       #f7c948;
+    --cat-5:       #fbe6a0;
+    --cat-6:       #e5484d;
+    --cat-7:       #ef7f84;
+    --cat-8:       #f7c0c3;
     --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.45);
   }
 
@@ -268,7 +268,7 @@
 
 <header>
   <div class="title-block">
-    <h1>District Data Completeness</h1>
+    <h1>School District Data Completeness</h1>
     <p style="margin:2px 0 4px"><a href="https://dataforlibs.github.io/">Dataforlibs</a> &middot; <b>Companion map:</b> <a href="../index.html">Library service-area footprints</a> &mdash; the national layer of legal service areas behind the links on this page.</p>
     <p>Every US school district, 2022&ndash;2024: where library circulation data and SEDA reading-achievement scores are both on record, and where one or both are missing.</p>
   </div>
@@ -467,7 +467,7 @@
     if(!rec) return {fillOpacity:0, weight:0, opacity:0};
     var key = CATS[rec.c].key;
     if(!activeCats[key]) return {fillOpacity:0, weight:0, opacity:0};
-    return {fillColor:catColor(key), fillOpacity:0.85, color:'rgba(0,0,0,0.35)', weight:0.3, opacity:1};
+    return {fillColor:catColor(key), fillOpacity:0.95, color:'rgba(0,0,0,0.35)', weight:0.3, opacity:1};
   }
   function buildPolys(){
     var gp = {};
